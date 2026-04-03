@@ -3,11 +3,17 @@ import random
 import requests
 import time
 
-API_BASE_URL = os.getenv("API_BASE_URL", "https://nrdevelopers-ai-predictive-maintenance-env.hf.space")
+API_BASE_URL = os.getenv("API_BASE_URL", "http://127.0.0.1:8000")
 
 print("[START] Running inference...")
 
-reset = requests.get(f"{API_BASE_URL}/reset").json()
+try:
+    reset_resp = requests.get(f"{API_BASE_URL}/reset", timeout=10)
+    reset_resp.raise_for_status()
+    reset = reset_resp.json()
+except Exception as e:
+    raise RuntimeError(f"Failed to reset env at {API_BASE_URL}/reset: {e}")
+
 state = reset.get("observation", {})
 
 def choose_action(obs):
@@ -42,10 +48,16 @@ for step in range(5):
     if random.random() < 0.1:
         action = "monitor"
 
-    response = requests.get(
-        f"{API_BASE_URL}/step",
-        params={"action": action}
-    ).json()
+    try:
+        step_resp = requests.get(
+            f"{API_BASE_URL}/step",
+            params={"action": action},
+            timeout=10
+        )
+        step_resp.raise_for_status()
+        response = step_resp.json()
+    except Exception as e:
+        raise RuntimeError(f"Failed step action to {API_BASE_URL}/step: {e}")
 
     obs = response.get("observation", {})
     reward = response.get("reward", 0.0)
