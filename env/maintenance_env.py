@@ -91,7 +91,7 @@ class MaintenanceEnv:
 
         obs = self._get_obs()
         reward = self.calculate_reward(obs)
-        done = True if obs.get("health") == "failure" else False
+        done = obs.get("health") == "failure"
 
         self.done = done
         self.steps += 1

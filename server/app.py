@@ -21,7 +21,8 @@ async def step(action: str):
     return result
 
 @app.get("/state")
-async def state():
-    # Get current observation
-    obs = env._get_obs()
-    return {"state": obs.__dict__}
+def get_state():
+    try:
+        return {"state": env._get_obs()}
+    except Exception as e:
+        return {"error": str(e)}
