@@ -25,7 +25,6 @@ class MaintenanceEnv:
 
         obs = self._get_obs()
         self.logs.append(f"[STEP] action=reset, reward=0.0, health={obs.get('health')}")
-        self.logs.append(f"[END] Final Score: {self.score}")
 
         return {
             "observation": obs,
@@ -81,9 +80,9 @@ class MaintenanceEnv:
     async def step(self, action: MaintenanceAction):
         if self.done:
             obs = self._get_obs()
-            self.logs.append("[STEP] action=ignored_after_shutdown, reward=0.0, health=failure")
-            self.logs.append("[INFO] environment already shutdown; call reset before next run")
-            self.logs.append(f"[END] Final Score: {self.score}")
+            if not any("ignored_after_shutdown" in line for line in self.logs):
+                self.logs.append("[STEP] action=ignored_after_shutdown, reward=0.0, health=failure")
+                self.logs.append("[INFO] environment already shutdown; call reset before next run")
             return {
                 "observation": obs,
                 "reward": 0.0,
@@ -98,18 +97,22 @@ class MaintenanceEnv:
             self.pressure = max(0.0, self.pressure - 0.5)
         elif action.action == "shutdown":
             self.done = True
+            reward = -1.0
+            self.total_reward += reward
+            self.score = 0.0
+
             obs = self._get_obs()
             obs["health"] = "failure"
-            reward = -1.0
 
             self.logs.append(f"[STEP] action=shutdown, reward={reward}, health=failure")
-            self.logs.append("[END] Final Score: 0.0")
+            self.logs.append(f"[END] Final Score: {self.score}")
 
             return {
                 "observation": obs,
                 "reward": reward,
                 "done": True,
-                "logs": self.logs.copy()
+                "logs": self.logs.copy(),
+                "score": self.score
             }
 
         self.temperature += random.uniform(-1, 2)

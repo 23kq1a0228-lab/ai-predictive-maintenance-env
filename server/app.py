@@ -35,7 +35,11 @@ async def step(action: str):
 @app.get("/state")
 def get_state():
     try:
-        return {"state": env._get_obs(), "logs": env.get_logs()}
+        return {
+            "state": env._get_obs(),
+            "score": env.score,
+            "logs": env.get_logs()
+        }
     except Exception as e:
         return {"error": str(e)}
 
