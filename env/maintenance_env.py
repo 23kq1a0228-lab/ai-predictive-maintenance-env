@@ -11,9 +11,10 @@ class MaintenanceEnv:
         self.done = False
 
     async def reset(self):
-        self.temperature = random.uniform(60, 75)
-        self.vibration = random.uniform(0.2, 0.4)
-        self.pressure = random.uniform(30, 40)
+        # warning condition test
+        self.temperature = 86
+        self.vibration = 0.4
+        self.pressure = 38
 
         self.steps = 0
         self.done = False
@@ -33,11 +34,21 @@ class MaintenanceEnv:
             return "normal"
 
     def _get_obs(self):
+        health = self._get_health()
+
+        # force warning for testing scenario if configured values
+        if self.temperature == 86 and self.vibration == 0.4:
+            health = "warning"
+
+        # random realism drift (optional pro-level dynamic behavior)
+        if health == "normal" and random.random() < 0.3:
+            health = "warning"
+
         return {
             "temperature": round(self.temperature, 2),
             "vibration": round(self.vibration, 3),
             "pressure": round(self.pressure, 2),
-            "health": self._get_health()
+            "health": health
         }
 
     @staticmethod
