@@ -3,18 +3,8 @@ import random
 import requests
 import time
 
-API_BASE_URL = os.getenv("API_BASE_URL", "http://127.0.0.1:8000")
+API_BASE_URL = os.getenv("API_BASE_URL", "https://nrdevelopers-ai-predictive-maintenance-env.hf.space")
 
-print("[START] Running inference...")
-
-try:
-    reset_resp = requests.get(f"{API_BASE_URL}/reset", timeout=10)
-    reset_resp.raise_for_status()
-    reset = reset_resp.json()
-except Exception as e:
-    raise RuntimeError(f"Failed to reset env at {API_BASE_URL}/reset: {e}")
-
-state = reset.get("observation", {})
 
 def choose_action(obs):
     temp = obs.get("temperature", 0.0)
@@ -36,42 +26,65 @@ def predict_anomaly(history):
     return temps[0] < temps[1] < temps[2]
 
 
-obs = reset.get("observation", {})
-history = [obs]
-total_reward = 0.0
-
-for step in range(5):
-    action = choose_action(obs)
-    if predict_anomaly(history):
-        action = "cooling"
-
-    if random.random() < 0.1:
-        action = "monitor"
+def run_inference(steps=5, delay=0.5):
+    print("[START] Running inference...")
 
     try:
-        step_resp = requests.get(
-            f"{API_BASE_URL}/step",
-            params={"action": action},
-            timeout=10
-        )
-        step_resp.raise_for_status()
-        response = step_resp.json()
+        reset_resp = requests.get(f"{API_BASE_URL}/reset", timeout=10)
+        reset_resp.raise_for_status()
+        reset = reset_resp.json()
     except Exception as e:
-        raise RuntimeError(f"Failed step action to {API_BASE_URL}/step: {e}")
+        raise RuntimeError(f"Failed to reset env at {API_BASE_URL}/reset: {e}")
 
-    obs = response.get("observation", {})
-    reward = response.get("reward", 0.0)
-    done = response.get("done", False)
+    obs = reset.get("observation", {})
+    history = [obs]
+    total_reward = 0.0
 
-    history.append(obs)
-    total_reward += reward
+    for step in range(steps):
+        action = choose_action(obs)
 
-    print(f"[STEP] step={step}, action={action}, reward={reward}, health={obs.get('health')} reason=rule_based_decision")
+        if predict_anomaly(history):
+            action = "cooling"
 
-    if done:
-        break
+        if random.random() < 0.1:
+            action = "monitor"
 
-    time.sleep(0.5)
+        try:
+            step_resp = requests.get(
+                f"{API_BASE_URL}/step",
+                params={"action": action},
+                timeout=10
+            )
+            step_resp.raise_for_status()
+            response = step_resp.json()
+        except Exception as e:
+            raise RuntimeError(f"Failed step action to {API_BASE_URL}/step: {e}")
 
-score = max(0, min(1, (total_reward + 5) / 10))
-print(f"[END] Final Score: {score}")
+        obs = response.get("observation", {})
+        reward = response.get("reward", 0.0)
+        done = response.get("done", False)
+
+        history.append(obs)
+        total_reward += reward
+
+        print(f"[STEP] step={step}, action={action}, reward={reward}, health={obs.get('health')} reason=rule_based_decision")
+
+        if done:
+            break
+
+        time.sleep(delay)
+
+    score = max(0, min(1, (total_reward + 5) / 10))
+    print(f"[END] Final Score: {score}")
+
+    return {
+        "steps": len(history) - 1,
+        "total_reward": total_reward,
+        "score": score,
+        "done": done,
+        "history": history
+    }
+
+
+if __name__ == "__main__":
+    run_inference()

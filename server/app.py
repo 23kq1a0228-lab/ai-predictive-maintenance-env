@@ -26,3 +26,15 @@ def get_state():
         return {"state": env._get_obs()}
     except Exception as e:
         return {"error": str(e)}
+
+
+@app.get("/inference")
+def inference():
+    # A simple endpoint to run the inference script flow and return results in OpenAPI docs
+    from inference import run_inference
+
+    try:
+        result = run_inference(steps=5, delay=0.05)
+        return {"status": "success", "result": result}
+    except Exception as e:
+        return {"status": "error", "error": str(e)}
