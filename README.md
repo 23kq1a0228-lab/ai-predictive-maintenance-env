@@ -1,3 +1,12 @@
+---
+title: AI Predictive Maintenance Environment
+emoji: ⚙️
+colorFrom: blue
+colorTo: green
+sdk: docker
+app_file: app.py
+pinned: false
+---
 # AI Predictive Maintenance Environment (OpenEnv RL Project)
 
 ## 📌 Problem Statement
