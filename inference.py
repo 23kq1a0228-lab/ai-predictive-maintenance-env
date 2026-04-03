@@ -1,46 +1,65 @@
-import asyncio
-from env.maintenance_env import MaintenanceEnv
-from env.models import MaintenanceAction
-from tasks.easy import EasyTask
+import os
+import random
+import requests
+import time
+
+API_BASE_URL = os.getenv("API_BASE_URL", "https://nrdevelopers-ai-predictive-maintenance-env.hf.space")
+
+print("[START] Running inference...")
+
+reset = requests.get(f"{API_BASE_URL}/reset").json()
+state = reset.get("observation", {})
+
+def choose_action(obs):
+    temp = obs.get("temperature", 0.0)
+    vib = obs.get("vibration", 0.0)
+    pressure = obs.get("pressure", 0.0)
+
+    if temp > 90 or vib > 0.5:
+        return "shutdown"
+    elif temp > 75 or vib > 0.3:
+        return "cooling"
+    else:
+        return "monitor"
 
 
-def get_model_message(observation):
-    return "shutdown"
+def predict_anomaly(history):
+    if len(history) < 3:
+        return False
+    temps = [h.get("temperature", 0.0) for h in history[-3:]]
+    return temps[0] < temps[1] < temps[2]
 
 
-async def run_inference():
-    task_name = "maintenance_task"
-    env_name = "MaintenanceEnv"
+obs = reset.get("observation", {})
+history = [obs]
+total_reward = 0.0
 
-    print(f"[START] task={task_name} env={env_name}")
+for step in range(5):
+    action = choose_action(obs)
+    if predict_anomaly(history):
+        action = "cooling"
 
-    env = EasyTask()
-    try:
-        state = await env.reset()
+    if random.random() < 0.1:
+        action = "monitor"
 
-        message = get_model_message(state["observation"])
+    response = requests.get(
+        f"{API_BASE_URL}/step",
+        params={"action": action}
+    ).json()
 
-        valid_actions = ["shutdown", "schedule_maintenance", "reduce_load", "do_nothing"]
-        if message not in valid_actions:
-            message = "do_nothing"
+    obs = response.get("observation", {})
+    reward = response.get("reward", 0.0)
+    done = response.get("done", False)
 
-        result = await env.step(MaintenanceAction(action=message))
+    history.append(obs)
+    total_reward += reward
 
-        reward = result.get("reward", 0.0)
-        done = result.get("done", False)
+    print(f"[STEP] step={step}, action={action}, reward={reward}, health={obs.get('health')} reason=rule_based_decision")
 
-        print(f"[STEP] step=1 action={message} reward={reward:.2f} done={str(done).lower()} error=null")
+    if done:
+        break
 
-        success = done or reward > 0
-        print(f"[END] success={str(success).lower()} steps=1 rewards={reward:.2f}")
+    time.sleep(0.5)
 
-    except Exception as exc:
-        print(f"[STEP] step=1 action={message if 'message' in locals() else 'unknown'} reward=0.00 done=false error={exc}")
-        print("[END] success=false steps=0 rewards=0.00")
-
-    finally:
-        await env.close()
-
-
-if __name__ == "__main__":
-    asyncio.run(run_inference())
+score = max(0, min(1, (total_reward + 5) / 10))
+print(f"[END] Final Score: {score}")
