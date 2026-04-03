@@ -32,6 +32,14 @@ class MaintenanceEnv:
             return "normal"
 
     def _get_obs(self):
+        if self.done:
+            return {
+                "temperature": round(self.temperature, 2),
+                "vibration": round(self.vibration, 3),
+                "pressure": round(self.pressure, 2),
+                "health": "failure"
+            }
+
         health = self._get_health()
 
         # optional realism
@@ -69,6 +77,15 @@ class MaintenanceEnv:
             self.pressure = max(0.0, self.pressure - 0.5)
         elif action.action == "shutdown":
             self.done = True
+            obs = self._get_obs()
+            obs["health"] = "failure"
+            reward = -1.0
+
+            return {
+                "observation": obs,
+                "reward": reward,
+                "done": True
+            }
 
         self.temperature += random.uniform(-1, 2)
         self.vibration += random.uniform(-0.05, 0.05)

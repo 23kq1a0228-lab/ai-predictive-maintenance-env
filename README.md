@@ -62,6 +62,13 @@ The environment returns:
 | /step?action= | GET    | Perform action     |
 | /state        | GET    | Get current state  |
 
+## How to Test API
+1. Open Swagger UI (http://127.0.0.1:8000/docs or deployed space docs URL)
+2. Click /reset → Execute
+3. Try /step?action=monitor
+4. Try /step?action=cooling
+5. Try /state
+
 ## 🧠 Intelligent Agent Logic
 Instead of random numbers, the agent uses rule-based + predictive logic.
 
@@ -154,6 +161,8 @@ Hosted at: https://nrdevelopers-ai-predictive-maintenance-env.hf.space
 - Clean API design
 
 ## 🏁 Conclusion
+I built a Reinforcement Learning Environment API using FastAPI deployed on HuggingFace.
+
 This project successfully demonstrates:
 - AI-based predictive maintenance
 - Reinforcement learning environment design
