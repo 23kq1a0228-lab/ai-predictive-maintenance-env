@@ -1,0 +1,17 @@
+[project]
+name = "maintenance-env"
+version = "1.0.0"
+description = "AI Predictive Maintenance Environment"
+authors = [
+    { name="Raghav" }
+]
+dependencies = [
+    "pydantic",
+    "openai",
+    "fastapi",
+    "openenv-core"
+]
+
+[build-system]
+requires = ["setuptools", "wheel"]
+build-backend = "setuptools.build_meta"

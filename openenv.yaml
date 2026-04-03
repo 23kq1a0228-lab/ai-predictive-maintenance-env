@@ -1,0 +1,9 @@
+name: maintenance-env
+version: 1.0
+
+entrypoint: env.maintenance_env:MaintenanceEnv
+
+tasks:
+  - id: easy
+  - id: medium
+  - id: hard
