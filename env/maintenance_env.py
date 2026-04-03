@@ -9,6 +9,8 @@ class MaintenanceEnv:
         self.pressure = 30.0
         self.done = False
         self.logs = []
+        self.total_reward = 0.0
+        self.score = 0.5
 
     async def reset(self):
         self.temperature = random.uniform(60, 75)
@@ -17,16 +19,20 @@ class MaintenanceEnv:
 
         self.steps = 0
         self.done = False
+        self.total_reward = 0.0
+        self.score = 0.5
         self.logs = ["[START] Running inference environment reset..."]
 
         obs = self._get_obs()
         self.logs.append(f"[STEP] action=reset, reward=0.0, health={obs.get('health')}")
+        self.logs.append(f"[END] Final Score: {self.score}")
 
         return {
             "observation": obs,
             "reward": 0.0,
             "done": False,
-            "logs": self.logs.copy()
+            "logs": self.logs.copy(),
+            "score": self.score
         }
 
     def _get_health(self):
@@ -75,10 +81,15 @@ class MaintenanceEnv:
     async def step(self, action: MaintenanceAction):
         if self.done:
             obs = self._get_obs()
+            self.logs.append("[STEP] action=ignored_after_shutdown, reward=0.0, health=failure")
+            self.logs.append("[INFO] environment already shutdown; call reset before next run")
+            self.logs.append(f"[END] Final Score: {self.score}")
             return {
                 "observation": obs,
                 "reward": 0.0,
-                "done": True
+                "done": True,
+                "logs": self.logs.copy(),
+                "score": self.score
             }
 
         if action.action == "cooling":
@@ -114,18 +125,22 @@ class MaintenanceEnv:
         reward = self.calculate_reward(obs)
         done = obs.get("health") == "failure"
 
+        self.total_reward += reward
+        self.score = max(0, min(1, (self.total_reward + 5) / 10))
+
         self.done = done
         self.steps += 1
 
         self.logs.append(f"[STEP] action={action.action}, reward={reward}, health={obs.get('health')}")
         if done:
-            self.logs.append("[END] Final Score: 0.0")
+            self.logs.append(f"[END] Final Score: {self.score}")
 
         return {
             "observation": obs,
             "reward": float(reward),
             "done": done,
-            "logs": self.logs.copy()
+            "logs": self.logs.copy(),
+            "score": self.score
         }
 
     async def close(self):

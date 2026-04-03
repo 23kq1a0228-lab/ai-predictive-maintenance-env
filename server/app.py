@@ -17,6 +17,7 @@ async def reset():
         "observation": result.get("observation"),
         "reward": result.get("reward"),
         "done": result.get("done"),
+        "score": result.get("score"),
         "logs": result.get("logs", [])
     }
 
@@ -27,6 +28,7 @@ async def step(action: str):
         "observation": result.get("observation"),
         "reward": result.get("reward"),
         "done": result.get("done"),
+        "score": result.get("score"),
         "logs": result.get("logs", [])
     }
 
