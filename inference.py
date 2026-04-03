@@ -27,7 +27,13 @@ def predict_anomaly(history):
 
 
 def run_inference(steps=5, delay=0.5):
-    print("[START] Running inference...")
+    logs = []
+
+    def log(message):
+        print(message)
+        logs.append(message)
+
+    log("[START] Running inference...")
 
     try:
         reset_resp = requests.get(f"{API_BASE_URL}/reset", timeout=10)
@@ -40,6 +46,7 @@ def run_inference(steps=5, delay=0.5):
     history = [obs]
     total_reward = 0.0
 
+    done = False
     for step in range(steps):
         action = choose_action(obs)
 
@@ -67,7 +74,7 @@ def run_inference(steps=5, delay=0.5):
         history.append(obs)
         total_reward += reward
 
-        print(f"[STEP] step={step}, action={action}, reward={reward}, health={obs.get('health')} reason=rule_based_decision")
+        log(f"[STEP] step={step}, action={action}, reward={reward}, health={obs.get('health')} reason=rule_based_decision")
 
         if done:
             break
@@ -75,14 +82,15 @@ def run_inference(steps=5, delay=0.5):
         time.sleep(delay)
 
     score = max(0, min(1, (total_reward + 5) / 10))
-    print(f"[END] Final Score: {score}")
+    log(f"[END] Final Score: {score}")
 
     return {
         "steps": len(history) - 1,
         "total_reward": total_reward,
         "score": score,
         "done": done,
-        "history": history
+        "history": history,
+        "logs": logs
     }
 
 
