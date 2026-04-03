@@ -13,17 +13,27 @@ def home():
 @app.get("/reset")
 async def reset():
     result = await env.reset()
-    return result
+    return {
+        "observation": result.get("observation"),
+        "reward": result.get("reward"),
+        "done": result.get("done"),
+        "logs": result.get("logs", [])
+    }
 
 @app.get("/step")
 async def step(action: str):
     result = await env.step(MaintenanceAction(action=action))
-    return result
+    return {
+        "observation": result.get("observation"),
+        "reward": result.get("reward"),
+        "done": result.get("done"),
+        "logs": result.get("logs", [])
+    }
 
 @app.get("/state")
 def get_state():
     try:
-        return {"state": env._get_obs()}
+        return {"state": env._get_obs(), "logs": env.get_logs()}
     except Exception as e:
         return {"error": str(e)}
 

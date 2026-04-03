@@ -8,6 +8,7 @@ class MaintenanceEnv:
         self.vibration = 0.2
         self.pressure = 30.0
         self.done = False
+        self.logs = []
 
     async def reset(self):
         self.temperature = random.uniform(60, 75)
@@ -16,11 +17,16 @@ class MaintenanceEnv:
 
         self.steps = 0
         self.done = False
+        self.logs = ["[START] Running inference environment reset..."]
+
+        obs = self._get_obs()
+        self.logs.append(f"[STEP] action=reset, reward=0.0, health={obs.get('health')}")
 
         return {
-            "observation": self._get_obs(),
+            "observation": obs,
             "reward": 0.0,
-            "done": False
+            "done": False,
+            "logs": self.logs.copy()
         }
 
     def _get_health(self):
@@ -53,6 +59,10 @@ class MaintenanceEnv:
             "health": health
         }
 
+    def get_logs(self):
+        return self.logs.copy()
+
+
     def calculate_reward(self, state):
         health = state.get("health")
         if health == "failure":
@@ -81,10 +91,14 @@ class MaintenanceEnv:
             obs["health"] = "failure"
             reward = -1.0
 
+            self.logs.append(f"[STEP] action=shutdown, reward={reward}, health=failure")
+            self.logs.append("[END] Final Score: 0.0")
+
             return {
                 "observation": obs,
                 "reward": reward,
-                "done": True
+                "done": True,
+                "logs": self.logs.copy()
             }
 
         self.temperature += random.uniform(-1, 2)
@@ -103,10 +117,15 @@ class MaintenanceEnv:
         self.done = done
         self.steps += 1
 
+        self.logs.append(f"[STEP] action={action.action}, reward={reward}, health={obs.get('health')}")
+        if done:
+            self.logs.append("[END] Final Score: 0.0")
+
         return {
             "observation": obs,
             "reward": float(reward),
-            "done": done
+            "done": done,
+            "logs": self.logs.copy()
         }
 
     async def close(self):
