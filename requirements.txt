@@ -1,4 +1,7 @@
+fastapi
+uvicorn
+gradio
+requests
 pydantic
 openai
-fastapi
 openenv-core
