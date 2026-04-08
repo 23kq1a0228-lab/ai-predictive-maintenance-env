@@ -3,7 +3,7 @@ import uvicorn
 from ui.ui import build_ui
 
 def run_api():
-    uvicorn.run("server.app:app", host="127.0.0.1", port=8000, reload=False)
+    uvicorn.run("server.app:app", host="0.0.0.0", port=8000, reload=False)
 
 # Start FastAPI in background
 api_thread = threading.Thread(target=run_api, daemon=True)
