@@ -3,7 +3,9 @@ import random
 import requests
 import time
 
-API_BASE_URL = os.getenv("API_BASE_URL", "https://nrdevelopers-ai-predictive-maintenance-env.hf.space")
+API_BASE_URL = os.getenv("API_BASE_URL")
+MODEL_NAME = os.getenv("MODEL_NAME")
+HF_TOKEN = os.getenv("HF_TOKEN")
 
 
 def choose_action(obs):
