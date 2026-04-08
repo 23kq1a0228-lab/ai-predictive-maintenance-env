@@ -7,21 +7,45 @@ BASE_URL = "http://127.0.0.1:8000"
 def call_reset():
     try:
         res = requests.get(f"{BASE_URL}/reset")
-        return res.json()
+        data = res.json()
+        health = data.get("observation", {}).get("health", "unknown")
+        if health == "failure":
+            data["status"] = "🔴 FAILURE"
+        elif health == "warning":
+            data["status"] = "🟡 WARNING"
+        else:
+            data["status"] = "🟢 NORMAL"
+        return data
     except Exception as e:
         return {"error": str(e)}
 
 def call_step(action):
     try:
         res = requests.get(f"{BASE_URL}/step", params={"action": action})
-        return res.json()
+        data = res.json()
+        health = data.get("observation", {}).get("health", "unknown")
+        if health == "failure":
+            data["status"] = "🔴 FAILURE"
+        elif health == "warning":
+            data["status"] = "🟡 WARNING"
+        else:
+            data["status"] = "🟢 NORMAL"
+        return data
     except Exception as e:
         return {"error": str(e)}
 
 def call_state():
     try:
         res = requests.get(f"{BASE_URL}/state")
-        return res.json()
+        data = res.json()
+        health = data.get("state", {}).get("health", "unknown")
+        if health == "failure":
+            data["status"] = "🔴 FAILURE"
+        elif health == "warning":
+            data["status"] = "🟡 WARNING"
+        else:
+            data["status"] = "🟢 NORMAL"
+        return data
     except Exception as e:
         return {"error": str(e)}
 
