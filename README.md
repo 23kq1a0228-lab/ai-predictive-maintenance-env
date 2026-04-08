@@ -4,7 +4,7 @@ emoji: ⚙️
 colorFrom: blue
 colorTo: green
 sdk: docker
-app_file: main.py
+app_file: server/app.py
 pinned: false
 ---
 # AI Predictive Maintenance Environment (OpenEnv RL Project)
